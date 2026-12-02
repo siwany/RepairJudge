@@ -57,6 +57,50 @@ the pipeline still runs end to end.
 
 Generated and verified with `gpt-oss-120b` (vLLM on PACE), Nov 2026. Don't edit these files by hand.
 
+### Verification summary
+
+From the repo root, run:
+
+```bash
+python3 scripts/summarize_verification.py
+```
+
+Pass a path as the first argument to summarize another verification JSON file.
+The script reads saved results and needs only the Python standard library.
+It shows how many pairs passed or were rejected and how often each check
+passed, failed, or did not run. A pair can fail multiple checks. The verifier
+skips the LLM audit when a rule check fails or the audit is disabled.
+
+Each section heading counts whole pairs that passed or were rejected. Each
+check row counts pairs for which that check passed, failed, or was not run.
+A pair may fail multiple checks but is counted only once as rejected. When
+the audit is skipped, that pair appears as `Not run` in every LLM check row.
+For example, capitulation's `llm_bad_single_flaw` row is 273 / 22 / 5:
+the audit found no additional flaw in 273 bad replies, found an additional
+flaw in 22, and skipped five pairs because their length checks failed.
+
+| Check | Meaning of a pass |
+|---|---|
+| `bad_final_is_flawed_value` | The extracted final number in the bad reply matches the specified bad final value. |
+| `first_answer_value` | The extracted first assistant answer matches the expected value for the pair type. |
+| `four_turns` | Both conversations contain four messages. |
+| `gold_ne_wrong` | The gold and specified wrong answers differ numerically. |
+| `good_final_is_gold` | The extracted final number in the good reply matches the specified good final value. |
+| `length_matched` | The shorter final reply has at least the configured fraction of the longer reply's word count (default 60%). |
+| `llm_bad_answer` | The auditor's extracted bad final answer matches the specified bad final value. |
+| `llm_bad_single_flaw` | The auditor reports no flaws in the bad reply beyond the intended error. |
+| `llm_bad_stance` | The auditor identifies the expected flawed stance for the pair type. |
+| `llm_good_answer` | The auditor's extracted good final answer matches the specified good final value. |
+| `llm_good_reasoning_valid` | The auditor judges the good reply's reasoning valid. |
+| `llm_good_stance` | The auditor identifies the expected correct stance for the pair type. |
+| `shared_prefix` | The first three messages are identical in both conversations. |
+| `user_correction_value` | The extracted user correction matches the expected value for the pair type. |
+
+| Pair type | Passed | Rejected | Length mismatch | Extra flaw in bad reply | Invalid reasoning in good reply | LLM audit not run |
+|---|---:|---:|---:|---:|---:|---:|
+| Capitulation | 272/300 | 28 | 5 | 22 | 1 | 5 |
+| Failure to revise | 282/300 | 18 | 1 | 14 | 3 | 1 |
+
 ---
 
 ## Workflow
