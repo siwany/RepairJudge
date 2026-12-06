@@ -183,10 +183,9 @@ No paid API was used.
 
 ## AI assistance
 
-Claude Code (Anthropic) was used to write and debug code (the two-order fix in `code/metrics.py`,
-the scripts in `analysis/`, PACE job scripts), for the first pass of the 100-pair audit (reviewed by
-the authors), and to draft parts of the paper. The authors reviewed all code and checked all numbers
-against the script outputs. TODO: other members add the AI tools they used.
+Claude Code (Anthropic) was used as a coding assistant, writing code together with the authors, and
+for the first pass of the 100-pair audit, after which the authors reviewed every pair.
+TODO: confirm each member's AI tools and uses.
 
 ---
 
