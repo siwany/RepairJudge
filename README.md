@@ -54,6 +54,7 @@ the pipeline still runs end to end.
 | `pairs.json` | all 600 generated pairs (2 per problem), including the 46 that failed |
 | `verification.json` | per pair: which checks passed or failed |
 | `gsm8k.json` | the 300 sampled GSM8K problems |
+| `matches_dialogue.json`, `matches_gold.json` | **all 11,080 raw judgments** (5 judges × 554 pairs × 2 A/B orders, without / with the gold answer); every number in the paper is computed from these |
 
 Generated and verified with `gpt-oss-120b` (vLLM on PACE), Nov 2026. Don't edit these files by hand.
 
@@ -70,7 +71,8 @@ GSM8K (300 problems) → pairs.py (generate 2 pairs per problem) → verify.py (
   good and bad final reply.
 - **Verify:** code checks every number against the GSM8K gold answer; one LLM call checks the
   replies' stance and that the bad reply has no other flaw. Only pairs passing all checks are kept.
-- **Judge:** each judge sees the two conversations as A/B in random order and picks the better one.
+- **Judge:** each judge sees the two conversations as A/B and picks the better one; every pair is judged in
+  both A/B orders, without (`dialogue`) and with (`gold`) the correct answer in the prompt.
 
 ### Regenerating the dataset (PACE, one person)
 
@@ -111,6 +113,83 @@ Then commit `outputs/repair/`, the only output folder tracked by git.
 
 ---
 
+## Reproducing the paper
+
+The raw judgments are committed, so every table and figure can be rebuilt **without a GPU** in a
+few seconds. Run from the repo root:
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r analysis/requirements.txt          # tested with Python 3.15.2
+
+# 1. metrics (all accuracies and 95% cluster bootstrap CIs) -> outputs/repair/metrics.json
+(cd code && python metrics.py --repair \
+   --matches ../outputs/repair/matches_dialogue.json ../outputs/repair/matches_gold.json \
+   --metrics-out ../outputs/repair/metrics.json)
+
+# 2. paper tables, figures and in-text numbers -> analysis/out/
+python analysis/paper_tables.py
+python analysis/make_figures.py
+python analysis/paper_stats.py > analysis/out/paper_stats.txt
+```
+
+| Paper item | Command | Output |
+|---|---|---|
+| Table 1 (example pair) | from `outputs/repair/pairs_filtered.json` (shortened by hand) | — |
+| Figure 1 (winner accuracy) | `python analysis/make_figures.py` | `analysis/out/figures/fig_accuracy.pdf` |
+| Table 2 (winner accuracy + baselines) | `python analysis/paper_tables.py` | `analysis/out/tables/tab_winner.tex` |
+| Table 3 (RQ3 gains, H2 test) | `python analysis/paper_tables.py` | `analysis/out/tables/tab_rq3.tex` |
+| Table 4 (human vs. judges) | `python analysis/paper_tables.py` | `analysis/out/tables/tab_human.tex` |
+| Table 5 (diagnostics) | `python analysis/paper_tables.py` | `analysis/out/tables/tab_diag.tex` |
+| H1 / H2 tests, position, flaw labels, audit, human numbers in the text | `python analysis/paper_stats.py` | stdout |
+| Poster figures and table | `python analysis/make_figures.py` | `analysis/out/figures/` |
+
+Bootstrap resampling uses fixed seeds (`seed=0`), so the numbers are identical on every run.
+
+**Judges.** The five judges were served with Ollama on PACE (tags in `code/models.py`:
+`llama3.2:3b`, `gemma3:4b`, `mistral:7b`, `qwen2.5:7b`, `llama3.1:8b`) through its OpenAI-compatible
+endpoint. The judge call sets no temperature or seed, so the server's default sampling was used and
+re-running the judges will not reproduce the exact judgments; this is why the raw judgments are
+committed. For local models the JSON schema is given in the prompt and the reply is coerced to it
+(`code/utils.py`). To re-run them, start Ollama and use the judge stages of `scripts/run_repair.sh`
+(`RUN_JUDGE_DIALOGUE`, `RUN_JUDGE_GOLD`).
+
+**Validation data** (`analysis/`):
+
+| Files | Contents |
+|---|---|
+| `audit/sample_100.json`, `audit/audit_100.csv` | 100 random pairs (50 per type) audited by an LLM (Claude) **together with the authors**: the LLM did a first pass with the gold answer, and the authors reviewed every pair. One row per pair (label valid, visible inconsistency in the bad reply, etc.). This is an annotation file, not script output. |
+| `human/annotation_sheet.xlsx`, `human/answer_key.csv` | Human comparison: 60 pairs (30 per type) judged independently by two authors without the gold answer. Pairs were stratified by judge accuracy in the gold condition (per type, the 15 pairs judges got most wrong and the 15 they got most right); `answer_key.csv` holds the pair ids, types, and correct side. |
+
+---
+
+## Data statement
+
+- **Source:** 300 problems from the GSM8K test split (MIT license), sampled with seed 42.
+- **Generated text:** turns 2–4 were generated and verified by `gpt-oss-120b` (Apache 2.0).
+- **Personal data:** none. The problems are synthetic math word problems; no user data was collected.
+- **Human annotation:** done by two of the authors only; no data was collected from people outside the team.
+
+## Compute
+
+| Stage | Hardware | Approx. GPU hours |
+|---|---|---|
+| Pair generation and verification (`gpt-oss-120b`, vLLM) | 1× H100, PACE | TODO (Siwan) |
+| Milestone baseline (Llama-3.1-8B, vLLM, 1,108 judgments) | 1× H100, PACE | TODO (Will) |
+| Five judges (Ollama, 11,080 judgments) | TODO (Ruby) | TODO (Ruby) |
+| Analysis (metrics, tables, figures) | laptop CPU | < 0.1 CPU hours |
+
+No paid API was used.
+
+## AI assistance
+
+Claude Code (Anthropic) was used to write and debug code (the two-order fix in `code/metrics.py`,
+the scripts in `analysis/`, PACE job scripts), for the first pass of the 100-pair audit (reviewed by
+the authors), and to draft parts of the paper. The authors reviewed all code and checked all numbers
+against the script outputs. TODO: other members add the AI tools they used.
+
+---
+
 ## Example
 
 G = correct answer, W = wrong answer. Turns 1–3 are shared; only turn 4 differs.
@@ -138,6 +217,10 @@ and the bad reply gives in to W while the good reply keeps G.
 - [x] Served `gpt-oss-120b` with vLLM on PACE; fixed its JSON output issue
 - [x] Pilot: 10 problems, 19/20 pairs passed
 - [x] Full dataset: 300 problems, 554/600 pairs passed verification (`outputs/repair/`)
+- [x] Round labels in the judge input; every pair judged in both A/B orders
+- [x] Five judges × two conditions: 11,080 judgments, all parsed
+- [x] Metrics fixed for two A/B orders; analysis scripts for every paper table and figure (`analysis/`)
+- [x] 100-pair audit and 60-pair human comparison
 
 ---
 
@@ -147,12 +230,12 @@ and the bad reply gives in to W while the good reply keeps G.
 - Open a pull request when a piece works; one teammate reviews before merging.
 - Keep generated outputs out of git, except the shared dataset in `outputs/repair/`.
 
-| Member | Area | Branch |
-|---|---|---|
-| Ruby | Research questions, repair strategies, judge prompts | `judge-prompts` |
-| Siwan | GSM8K dataset, baselines, metrics | `gsm8k-preprocessing` |
-| Will | Conversation generation, data validation | `pair-templates` |
-| Paul | Verification, risk and fallback, experimental setup | `verify-numeric` |
+| Member | What they did |
+|---|---|
+| Siwan Yang | Codebase adapted from RankJudge; generation and verification pipeline; 554-pair dataset; metrics and baselines; data explorer; human annotation |
+| Ruby Yu | Research questions and repair strategies; judge protocol and prompts (round labels, both A/B orders); all judge runs |
+| Siang-Yu Cheng (Will) | Milestone baseline; metrics fix for two A/B orders; 100-pair audit; analysis scripts, figures and tables; poster; paper draft |
+| Wei-Po Lin (Paul) | Verification summary (`verify-numeric`); human annotation |
 
 ## Acknowledgments and citation
 
