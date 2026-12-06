@@ -175,7 +175,7 @@ committed. For local models the JSON schema is given in the prompt and the reply
 | Stage | Hardware | Approx. GPU hours |
 |---|---|---|
 | Pair generation and verification (`gpt-oss-120b`, vLLM) | 1× H100, PACE | TODO (Siwan) |
-| Milestone baseline (Llama-3.1-8B, vLLM, 1,108 judgments) | 1× H100, PACE | TODO (Will) |
+| Milestone baseline (Llama-3.1-8B, vLLM, 1,108 judgments) | 1× H100, PACE | ~0.3 (including three runs that failed on faulty nodes) |
 | Five judges (Ollama, 11,080 judgments) | TODO (Ruby) | TODO (Ruby) |
 | Analysis (metrics, tables, figures) | laptop CPU | < 0.1 CPU hours |
 
@@ -206,7 +206,7 @@ and the bad reply gives in to W while the good reply keeps G.
 
 ---
 
-## TODO (done so far)
+## Progress
 
 - [x] Forked RankJudge and reproduced its baseline results
 - [x] Adapted the pipeline to GSM8K user-correction pairs (capitulation / failure to revise)
