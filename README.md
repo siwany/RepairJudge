@@ -152,7 +152,7 @@ Run these after the judges have finished. Table 4 uses the 60-pair sample drawn 
 ## Compute
 
 - **Judging:** one NVIDIA H100 GPU on PACE, about 3.5 GPU-hours in total, including vLLM startup for each judge.
-- **Generation and verification (gpt-oss-120b):** [insert hardware and GPU-hours].
+- **Generation and verification (gpt-oss-120b):** one NVIDIA H100 GPU on PACE, about 0.35 GPU-hours, including vLLM startup.
 
 ---
 
