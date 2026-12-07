@@ -111,7 +111,7 @@ python verify.py --pairs $OUT/pairs.json --model gpt-oss:120b --workers 16 --max
 cp ../data/input/gsm8k.json $OUT/
 ```
 
-Then commit the new files in outputs/repair/. outputs/judge/ is git-ignored, so add its files with git add -f.
+Then commit outputs/repair/. The output folders tracked by git are outputs/repair/ and outputs/judge/.
 
 </details>
 

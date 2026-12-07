@@ -42,3 +42,8 @@ CLAUDE.md
 # Secrets
 .env
 api_key.json
+
+# Analysis outputs (rebuilt by analysis/*.py)
+analysis/out/
+outputs/repair/metrics.json
+outputs/repair/metrics_table.csv
