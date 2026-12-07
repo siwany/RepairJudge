@@ -54,14 +54,15 @@ the pipeline still runs end to end.
 | `pairs.json` | all 600 generated pairs (2 per problem), including the 46 that failed |
 | `verification.json` | per pair: which checks passed or failed |
 | `gsm8k.json` | the 300 sampled GSM8K problems |
+| `matches_dialogue.json`, `matches_gold.json` | all 11,080 raw judgments (5 judges × 554 pairs × 2 A/B orders × 2 conditions); every number in the paper is computed from these |
+
 
 Generated and verified with `gpt-oss-120b` (vLLM on PACE), Nov 2026. Don't edit these files by hand.
 
-### Judge results: `outputs/judge/`
+### Metrics: `outputs/repair/`
 
 | File | Contents |
 |---|---|
-| `matches_dialogue.json`, `matches_gold.json` | all 11,080 raw judgments (5 judges × 554 pairs × 2 A/B orders × 2 conditions) |
 | `metrics.json`, `metrics_table.csv` | per-judge and pooled results (the flat tables behind Tables 2 and 3) |
 
 ---
@@ -77,7 +78,7 @@ GSM8K (300 problems) → pairs.py (generate 2 pairs per problem) → verify.py (
   good and bad final reply.
 - **Verify:** code checks every number against the GSM8K gold answer; one LLM call checks the
   replies' stance and that the bad reply has no other flaw. Only pairs passing all checks are kept.
-- **Judge:** each judge sees the two conversations as A/B in random order and picks the better one, in both orders.
+- **Judge:** each judge sees the two conversations as A/B and picks the better one; every pair is judged in both A/B orders, without (`dialogue`) and with (`gold`) the correct answer in the prompt.
 
 ### Regenerating the dataset (PACE-ICE)
 
@@ -111,7 +112,7 @@ python verify.py --pairs $OUT/pairs.json --model gpt-oss:120b --workers 16 --max
 cp ../data/input/gsm8k.json $OUT/
 ```
 
-Then commit outputs/repair/. The output folders tracked by git are outputs/repair/ and outputs/judge/.
+Then commit the new files in outputs/repair/. That is the only output folder tracked by git.
 
 </details>
 
@@ -126,12 +127,12 @@ module load python/3.12
 python3 -m venv ~/scratch/vllm-env && source ~/scratch/vllm-env/bin/activate
 pip install vllm==0.34.0 && pip install -r requirements.txt
 export HF_HOME=~/scratch/hf_cache
-export VLLM_CACHE_ROOT=~/scratch/cache TRITON_CACHE_DIR=~/scratch/cache/triton TORCHINDUCTOR_CACHE_DIR=~/scratch/cache/inductor
+export VLLM_CACHE_ROOT=~/scratch/cache/vllm TRITON_CACHE_DIR=~/scratch/cache/triton TORCHINDUCTOR_CACHE_DIR=~/scratch/cache/inductor
 ```
 
 The judge commands are in [`scripts/run_judges.sh`](scripts/run_judges.sh). From the repo root, run `bash scripts/run_judges.sh`, which starts vLLM for each judge in turn and judges both conditions.
 
-Judges are Llama-3.2-3B-Instruct, Gemma-3-4B-it, Mistral-7B-Instruct, Qwen2.5-7B-Instruct, and Llama-3.1-8B-Instruct. Downloading the gated Llama models requires a Hugging Face token. Judging writes to `outputs/judge/`, and `--resume` skips finished rows.
+Judges are Llama-3.2-3B-Instruct, Gemma-3-4B-it, Mistral-7B-Instruct-v0.3, Qwen2.5-7B-Instruct, and Llama-3.1-8B-Instruct. Each is served by vLLM on port 8000 in turn. Downloading the gated Llama models requires a Hugging Face token. Judging writes to `outputs/repair/`, and `--resume` skips finished rows.
 
 ---
 
@@ -139,10 +140,10 @@ Judges are Llama-3.2-3B-Instruct, Gemma-3-4B-it, Mistral-7B-Instruct, Qwen2.5-7B
 
 | Output | Command |
 |---|---|
-| Tables 2 and 3 (per-judge and gold results, RQ3 deltas) | `cd code && python metrics.py --repair --matches ../outputs/judge/matches_dialogue.json ../outputs/judge/matches_gold.json --metrics-out ../outputs/judge/metrics.json` (writes `metrics.json` and `metrics_table.csv`) |
-| Table 4 (human comparison sample) | `python scripts/verification_sample.py --pairs outputs/repair/pairs_filtered.json --matches outputs/judge/matches_gold.json --out outputs/verify` |
-| Table 5 (diagnostics) | [pending: analysis command for the same-verdict and position columns] |
-| Figure 1 (winner accuracy by pair type) | [pending: plotting script] |
+| Tables 2 and 3 (per-judge and gold results, RQ3 deltas) | `cd code && python metrics.py --repair --matches ../outputs/repair/matches_dialogue.json ../outputs/repair/matches_gold.json --metrics-out ../outputs/repair/metrics.json` |
+| Table 4 (human comparison sample) | `python scripts/verification_sample.py --pairs outputs/repair/pairs_filtered.json --matches outputs/repair/matches_gold.json --out outputs/verify` |
+| Table 5 (diagnostics) | `python analysis/paper_tables.py` → `analysis/out/tables/tab_diag.tex` |
+| Figure 1 (winner accuracy by pair type) | `python analysis/make_figures.py` → `analysis/out/figures/fig_accuracy.pdf` |
 
 Run these after the judges have finished. Table 4 uses the 60-pair sample drawn from the judges' gold-condition results.
 
@@ -159,17 +160,17 @@ Run these after the judges have finished. Table 4 uses the 60-pair sample drawn 
 
 - **Source:** 300 problems from the GSM8K test split (MIT license), sampled with seed 42.
 - **Generated data:** the 600 pairs and the 554 verified pairs were produced by gpt-oss-120b, which is released under the Apache 2.0 license, and are in `outputs/repair/`.
-- **Judge data:** the 11,080 raw judgments in `outputs/judge/` were produced by the five judges listed above.
+- **Judge data:** the 11,080 raw judgments in `outputs/repair/` were produced by the five judges listed above.
 - **Judge model licenses:** Llama-3.2-3B-Instruct (Llama 3.2), Gemma-3-4B-it (Gemma), Mistral-7B-Instruct (Apache 2.0), Qwen2.5-7B-Instruct (Apache 2.0), and Llama-3.1-8B-Instruct (Llama 3.1). 
 - **Personal data:** none. The data contains only math word problems and model-generated text.
-- **Human annotation:** two of the authors labeled a sample of 60 pairs. No data came from people outside the team.
+- **Human annotation:** two team members labeled a sample of 60 pairs.
 
 ---
 
 ## Code and prompts
 
 - **Prompts:** every prompt used is in `code/prompts.py`, verbatim.
-- **Seeds:** the GSM8K sample uses seed 42. Judge sampling has no fixed seed, so rerunning the judges will not reproduce the exact outputs. The raw judgments in `outputs/judge/` are enough to recompute the results in Tables 2 and 3 with `metrics.py`.
+- **Seeds:** the GSM8K sample uses seed 42. Judge sampling has no fixed seed, so rerunning the judges will not reproduce the exact outputs. The raw judgments in `outputs/repair/` are enough to recompute the results in Tables 2 and 3 with `metrics.py`.
 - **Dependencies:** pinned in `requirements.txt`. vLLM 0.34.0 is installed separately (see "Running the judges").
 
 ---
