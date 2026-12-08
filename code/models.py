@@ -8,7 +8,8 @@ commented out: we do not use OpenRouter. JUDGE_SETS picks the five judges.
 """
 
 LOCAL_MODELS = [
-    # model_id = Ollama tag. Download each once with:  ollama pull <model_id>
+    # model_id = the name the server knows; scripts/run_judges.sh serves each judge with vLLM
+    # under this name (--served-model-name).
     {"judge_name": "llama3.1-8b", "model_id": "llama3.1:8b", "backend": "local",
      "add_context": False, "support_thinking": False, "use_thinking": False},
     {"judge_name": "llama3.2-3b", "model_id": "llama3.2:3b", "backend": "local",
