@@ -230,7 +230,7 @@ and the bad reply gives in to W while the good reply keeps G.
 - **Method:** gpt-oss-120b generated and verified the pairs, as described in the paper.
 - **Coding:** Claude Code (Anthropic, Claude Opus 5.5) assisted with writing the code, under the authors' direction.
 - **Audit:** Claude Opus 5.5 did the first pass of the 100-pair audit. The authors reviewed every pair.
-- **Team statement:** [pending team confirmation of each member's AI tools and uses].
+- **Team statement:** We also used AI assistants to edit the README and final paper submission for grammar and clarity; the authors wrote the content and checked all claims, numbers, and references.
 
 This project adapts the RankJudge pipeline. If you use this code, please cite the original work:
 
