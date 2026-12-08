@@ -40,6 +40,7 @@ so you don't need PACE, a GPU or GSM8K itself.
 git clone https://github.com/siwany/RepairJudge.git && cd RepairJudge
 python3 -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+pip install -r analysis/requirements.txt                 # required for the paper figures
 streamlit run code/explorer.py                           # browse the dataset at http://localhost:8501
 ```
 
@@ -63,7 +64,7 @@ Generated and verified with `gpt-oss-120b` (vLLM on PACE), Nov 2026. Don't edit 
 
 | File | Contents |
 |---|---|
-| `metrics.json`, `metrics_table.csv` | per-judge and pooled results (the flat tables behind Tables 2 and 3) |
+| `metrics.json`, `metrics_table.csv` | generated per-judge and pooled results; run the metrics command below first (not tracked by git) |
 
 ---
 
@@ -138,15 +139,33 @@ Judges are Llama-3.2-3B-Instruct, Gemma-3-4B-it, Mistral-7B-Instruct-v0.3, Qwen2
 
 ## Reproducing the tables and figures
 
+Run from the repository root after installing both requirements files above. These
+commands use the checked-in judgments and do not require a GPU. First generate
+the metrics needed by Tables 2–5 and Figure 1:
+
+```bash
+python code/metrics.py --repair --matches outputs/repair/matches_dialogue.json outputs/repair/matches_gold.json --metrics-out outputs/repair/metrics.json
+```
+
+Then run the command for each output (generated files are ignored by git):
+
 | Output | Command |
 |---|---|
-| Tables 2 and 3 (per-judge and gold results, RQ3 deltas) | `cd code && python metrics.py --repair --matches ../outputs/repair/matches_dialogue.json ../outputs/repair/matches_gold.json --metrics-out ../outputs/repair/metrics.json` |
-| Table 4 (human comparison sample) | `python scripts/verification_sample.py --pairs outputs/repair/pairs_filtered.json --matches outputs/repair/matches_gold.json --out outputs/verify` |
-| Table 5 (diagnostics) | `python analysis/paper_tables.py` → `analysis/out/tables/tab_diag.tex` |
+| Tables 2–5 (winner accuracy, RQ3, human comparison, diagnostics) | `python analysis/paper_tables.py` → `analysis/out/tables/tab_winner.tex`, `tab_rq3.tex`, `tab_human.tex`, `tab_diag.tex` |
 | Figure 1 (winner accuracy by pair type) | `python analysis/make_figures.py` → `analysis/out/figures/fig_accuracy.pdf` |
+| Table 6 (user phrasing) | `python analysis/phrasing_tables.py` → `analysis/out/tables/tab_phrasing.tex` and `tab_phrasing.csv` |
 | Section 6.5 exploratory phrasing contrasts | `python analysis/phrasing_stats.py` (requires NumPy; 10,000 problem-cluster resamples, seed 0) |
 
-Run these after the judges have finished. Table 4 uses the 60-pair sample drawn from the judges' gold-condition results.
+Table 4 uses the completed human annotations in `analysis/human/annotation_sheet.xlsx`
+and its corresponding answer key. To regenerate the *blank* 60-pair annotation
+sample and answer key (not the completed annotations or Table 4), run:
+
+```bash
+python scripts/verification_sample.py --pairs outputs/repair/pairs_filtered.json --matches outputs/repair/matches_gold.json --out outputs/verify
+```
+
+The Figure 1 command regenerates the figure from the released metrics; minor
+rendering differences may depend on the Matplotlib version and fonts.
 
 ---
 
