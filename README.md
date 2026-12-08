@@ -144,6 +144,7 @@ Judges are Llama-3.2-3B-Instruct, Gemma-3-4B-it, Mistral-7B-Instruct-v0.3, Qwen2
 | Table 4 (human comparison sample) | `python scripts/verification_sample.py --pairs outputs/repair/pairs_filtered.json --matches outputs/repair/matches_gold.json --out outputs/verify` |
 | Table 5 (diagnostics) | `python analysis/paper_tables.py` → `analysis/out/tables/tab_diag.tex` |
 | Figure 1 (winner accuracy by pair type) | `python analysis/make_figures.py` → `analysis/out/figures/fig_accuracy.pdf` |
+| Section 6.5 exploratory phrasing contrasts | `python analysis/phrasing_stats.py` (requires NumPy; 10,000 problem-cluster resamples, seed 0) |
 
 Run these after the judges have finished. Table 4 uses the 60-pair sample drawn from the judges' gold-condition results.
 
