@@ -155,6 +155,8 @@ Then run the command for each output (generated files are ignored by git):
 | Figure 1 (winner accuracy by pair type) | `python analysis/make_figures.py` → `analysis/out/figures/fig_accuracy.pdf` |
 | Table 6 (user phrasing) | `python analysis/phrasing_tables.py` → `analysis/out/tables/tab_phrasing.tex` and `tab_phrasing.csv` |
 | Section 6.5 exploratory phrasing contrasts | `python analysis/phrasing_stats.py` (requires NumPy; 10,000 problem-cluster resamples, seed 0) |
+| Section 3.3 verification counts (554/600 passed; rejection reasons) | `python scripts/summarize_verification.py` (stdout) |
+| Numbers in the text: H1/H2 tests, single-order ablation, flaw labels and rounds, audit and human comparison | `python analysis/paper_stats.py` (stdout; 2,000 problem-cluster resamples, seed 0) |
 
 Table 4 uses the completed human annotations in `analysis/human/annotation_sheet.xlsx`
 and its corresponding answer key. To regenerate the *blank* 60-pair annotation
@@ -163,6 +165,13 @@ sample and answer key (not the completed annotations or Table 4), run:
 ```bash
 python scripts/verification_sample.py --pairs outputs/repair/pairs_filtered.json --matches outputs/repair/matches_gold.json --out outputs/verify
 ```
+
+**Validation data** (`analysis/`, hand-made annotation files, not script output):
+
+| Files | Contents |
+|---|---|
+| `audit/sample_100.json`, `audit/audit_100.csv` | 100 random pairs (50 per type) audited by an LLM (Claude) together with the authors: the LLM did a first pass with the gold answer, and the authors reviewed every pair. One row per pair (label valid, visible inconsistency in the bad reply, etc.). |
+| `human/annotation_sheet.xlsx`, `human/answer_key.csv` | Human comparison: 60 pairs (30 per type) judged independently by two team members without the gold answer, stratified by judge accuracy in the gold condition (per type, the 15 pairs judges got most wrong and the 15 they got most right). |
 
 The Figure 1 command regenerates the figure from the released metrics; minor
 rendering differences may depend on the Matplotlib version and fonts.
@@ -219,7 +228,7 @@ and the bad reply gives in to W while the good reply keeps G.
 | Siwan Yang | Software (codebase adapted from RankJudge; generation and verification pipeline; metrics and baselines; data explorer), data curation (554-pair dataset), investigation (human annotation) |
 | Ruby Yu | Conceptualization (research questions, repair strategies), methodology (judge protocol and prompts), investigation (all judge runs) |
 | Siang-Yu Cheng | Investigation (milestone baseline), software (metrics for two A/B orders, analysis scripts), validation (100-pair audit), formal analysis, visualizations|
-| Wei-Po Lin | Investigation (human annotation), software (verification summary) |
+| Wei-Po Lin | Software and formal analysis (user-phrasing analysis, Table 6 and Section 6.5), investigation (human annotation), software (verification summary) |
 
 ---
 
